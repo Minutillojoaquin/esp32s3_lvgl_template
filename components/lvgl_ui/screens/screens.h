@@ -10,9 +10,8 @@
  * in the order you want them registered. Keep SCREEN_MAX last.
  */
 typedef enum {
-    SCREEN_MAIN = 0,
-    /* SCREEN_SETTINGS, */
-    /* SCREEN_ERROR,    */
+    SCREEN_BIENVENIDA = 0,   /* ui_ScreBienvenida - 3 s al arrancar */
+    SCREEN_HORIZONTE,        /* ui_ScreHorizonte  - indicador de actitud */
     SCREEN_MAX
 } ui_screens_t;
 

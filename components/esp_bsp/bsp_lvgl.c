@@ -16,10 +16,13 @@ static lv_indev_t *s_lvgl_touch_indev = NULL;
 
 esp_err_t bsp_lvgl_init(void)
 {
+    /* Tarea de LVGL fijada al nucleo 1; la tarea del IMU corre en el nucleo 0.
+     * esp_lvgl_port duerme >= 5 ms entre llamadas a lv_timer_handler(), asi la
+     * tarea IDLE siempre corre y el watchdog no salta. */
     const lvgl_port_cfg_t lvgl_cfg = {
         .task_priority = 4,
         .task_stack = 1024 * 10,
-        .task_affinity = -1,
+        .task_affinity = 1,
         .task_max_sleep_ms = 500,
         .timer_period_ms = 5,
     };
@@ -47,32 +50,31 @@ esp_err_t bsp_lvgl_init(void)
         },
     };
 
+    /* ST7789 240x320 sin desplazamiento (gap) de memoria */
 #if BSP_DISPLAY_ROTATION == 90
     disp_cfg.rotation.swap_xy = true;
     disp_cfg.rotation.mirror_x = true;
     disp_cfg.rotation.mirror_y = false;
-    ESP_ERROR_CHECK(esp_lcd_panel_set_gap(bsp_display_get_panel_handle(), 0, 34));
 #elif BSP_DISPLAY_ROTATION == 180
     disp_cfg.rotation.swap_xy = false;
     disp_cfg.rotation.mirror_x = true;
     disp_cfg.rotation.mirror_y = true;
-    ESP_ERROR_CHECK(esp_lcd_panel_set_gap(bsp_display_get_panel_handle(), 34, 0));
 #elif BSP_DISPLAY_ROTATION == 270
     disp_cfg.rotation.swap_xy = true;
     disp_cfg.rotation.mirror_x = false;
     disp_cfg.rotation.mirror_y = true;
-    ESP_ERROR_CHECK(esp_lcd_panel_set_gap(bsp_display_get_panel_handle(), 0, 34));
-#else
-    ESP_ERROR_CHECK(esp_lcd_panel_set_gap(bsp_display_get_panel_handle(), 34, 0));
 #endif
 
     s_lvgl_disp = lvgl_port_add_disp(&disp_cfg);
+    ESP_RETURN_ON_FALSE(s_lvgl_disp, ESP_FAIL, TAG, "lvgl_port_add_disp failed");
 
-    const lvgl_port_touch_cfg_t touch_cfg = {
-        .disp = s_lvgl_disp,
-        .handle = bsp_touch_get_handle(),
-    };
-    s_lvgl_touch_indev = lvgl_port_add_touch(&touch_cfg);
+    if (bsp_touch_get_handle()) {
+        const lvgl_port_touch_cfg_t touch_cfg = {
+            .disp = s_lvgl_disp,
+            .handle = bsp_touch_get_handle(),
+        };
+        s_lvgl_touch_indev = lvgl_port_add_touch(&touch_cfg);
+    }
 
     return ESP_OK;
 }
